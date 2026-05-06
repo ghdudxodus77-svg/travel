@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "TravelPlan": {
+      "title": "Travel Plan",
+      "description": "User's travel plan including destination, dates, and budget.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "destination": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "budget": { "type": "number" },
+        "theme": { "type": "string" },
+        "style": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "destination", "ownerId", "createdAt"]
+    },
+    "ScheduleItem": {
+      "title": "Schedule Item",
+      "description": "A specific activity within a travel plan.",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string" },
+        "day": { "type": "integer" },
+        "time": { "type": "string" },
+        "placeId": { "type": "string" },
+        "name": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "order": { "type": "integer" }
+      },
+      "required": ["planId", "day", "name"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "An expense record for a travel plan.",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planId", "amount", "category"]
+    },
+    "CommunityPost": {
+      "title": "Community Post",
+      "description": "A travel review or post shared in the community.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "destination": { "type": "string" },
+        "likes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "authorId"]
+    }
+  },
+  "firestore": {
+    "/travelPlans/{planId}": {
+      "schema": "TravelPlan",
+      "description": "Root collection for travel plans."
+    },
+    "/travelPlans/{planId}/schedule/{itemId}": {
+      "schema": "ScheduleItem",
+      "description": "Sub-collection for schedule items within a plan."
+    },
+    "/travelPlans/{planId}/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Sub-collection for expenses within a plan."
+    },
+    "/posts/{postId}": {
+      "schema": "CommunityPost",
+      "description": "Global collection for community posts."
+    }
+  }
+}

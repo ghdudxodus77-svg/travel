@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- TravelPlan Rules ---
+    match /travelPlans/{planId} {
+      function isValidTravelPlan(data) {
+        return data.keys().hasAll(['title', 'destination', 'ownerId', 'createdAt']) &&
+               data.keys().size() <= 12 &&
+               data.title is string && data.title.size() <= 100 &&
+               data.destination is string && data.destination.size() <= 200 &&
+               data.ownerId == request.auth.uid &&
+               data.createdAt is timestamp;
+      }
+
+      allow create: if isSignedIn() && isValidId(planId) && isValidTravelPlan(incoming());
+      allow get: if isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow update: if isOwner(existing().ownerId) && isValidTravelPlan(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'destination', 'startDate', 'endDate', 'budget', 'theme', 'style'])
+      );
+      allow delete: if isOwner(existing().ownerId);
+      
+      // ScheduleItems
+      match /schedule/{itemId} {
+        function isValidScheduleItem(data) {
+          return data.keys().hasAll(['planId', 'day', 'name']) &&
+                 data.planId == planId &&
+                 data.name is string && data.name.size() <= 100;
+        }
+
+        allow create: if isOwner(get(/databases/$(database)/documents/travelPlans/$(planId)).data.ownerId) && isValidScheduleItem(incoming());
+        allow read: if isOwner(get(/databases/$(database)/documents/travelPlans/$(planId)).data.ownerId);
+        allow update: if isOwner(get(/databases/$(database)/documents/travelPlans/$(planId)).data.ownerId) && isValidScheduleItem(incoming());
+        allow delete: if isOwner(get(/databases/$(database)/documents/travelPlans/$(planId)).data.ownerId);
+      }
+      
+      // Expenses
+      match /expenses/{expenseId} {
+        allow create, read, update, delete: if isOwner(get(/databases/$(database)/documents/travelPlans/$(planId)).data.ownerId);
+      }
+    }
+
+    // --- Community Posts ---
+    match /posts/{postId} {
+      function isValidPost(data) {
+        return data.keys().hasAll(['title', 'content', 'authorId', 'createdAt']) &&
+               data.title is string && data.title.size() <= 100 &&
+               data.authorId == request.auth.uid;
+      }
+
+      allow create: if isSignedIn() && isValidPost(incoming());
+      allow read: if true; // Publicly readable
+      allow update: if isOwner(existing().authorId) && isValidPost(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'destination'])
+      ) || (
+        isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['likes']) // Like action
+      );
+      allow delete: if isOwner(existing().authorId);
+    }
+  }
+}

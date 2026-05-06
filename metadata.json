@@ -1,0 +1,8 @@
+{
+  "name": "Travel Korea",
+  "description": "올인원 국내 여행 가이드: AI 추천, 일정 계획, 가계부, 지도 연동 및 커뮤니티 기능을 제공하는 최고의 여행 앱",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}
